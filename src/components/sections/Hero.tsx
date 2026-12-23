@@ -3,50 +3,93 @@
 import { useRef } from "react";
 import { ArrowDownRight } from "lucide-react";
 import { site } from "@/content/site";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { SplitWords } from "@/components/ui/Rich";
-import { Magnetic } from "@/components/ui/Magnetic";
+import { Draggable, gsap, useGSAP } from "@/lib/gsap";
 import { useSmoothScroll } from "@/components/providers/SmoothScroll";
-import { HeroCanvas } from "./HeroCanvas";
+import { Magnetic } from "@/components/ui/Magnetic";
+import { LocalTime } from "@/components/ui/LocalTime";
+
+/** Sticker looks and resting spots (desktop). Positions are % of the hero. */
+const STICKER_STYLES = [
+  { cls: "bg-accent text-accent-ink", pos: "right-[8%] top-[17%]", rot: -8 },
+  { cls: "bg-fg text-bg", pos: "right-[30%] top-[25%]", rot: 6 },
+  { cls: "border border-fg bg-bg text-fg", pos: "right-[12%] top-[33%]", rot: -4 },
+];
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
-  const glow = useRef<HTMLDivElement>(null);
   const { scrollTo } = useSmoothScroll();
+  const { lead, rotating, sub, stickers } = site.hero;
+  const leadWords = lead.split(" ");
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
+
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const tl = gsap.timeline({ delay: 0.15 });
-        tl.fromTo(".hero-canvas", { autoAlpha: 0, scale: 1.04 }, { autoAlpha: 1, scale: 1, duration: 2.4, ease: "power2.out" })
-          .to(".hero-word", { y: 0, duration: 1.5, stagger: 0.06, ease: "expo.out" }, 0.2)
-          .to(".hero-fade", { opacity: 1, duration: 1.2, stagger: 0.08, ease: "power2.out" }, 0.9)
-          .fromTo(".hero-rise", { y: 24 }, { y: 0, duration: 1.4, stagger: 0.08 }, 0.9);
-        // Also reveal the nav, which shares the hero-fade class.
-        const nav = document.querySelector("[data-nav]");
-        if (nav) tl.to(nav, { opacity: 1, duration: 1 }, 1.1);
+        const intro = gsap
+          .timeline({ delay: 0.15 })
+          .to(".hero-word", { y: 0, rotate: 0, duration: 1.3, stagger: 0.07, ease: "expo.out" })
+          .to(".hero-fade", { opacity: 1, duration: 1, stagger: 0.08, ease: "power2.out" }, "-=0.9")
+          .fromTo(
+            ".sticker",
+            { scale: 0, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.9, stagger: 0.12, ease: "back.out(2.2)" },
+            "-=0.8",
+          );
 
-        // Headline drifts up and fades as the hero scrolls away.
-        gsap.to(".hero-content", {
-          yPercent: -14,
-          autoAlpha: 0.2,
-          ease: "none",
-          scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
+        // Rotating word: each slides up into place, holds, then slides out the top.
+        const words = gsap.utils.toArray<HTMLElement>(".rot-word");
+        gsap.set(words, { yPercent: 150, autoAlpha: 1 });
+        gsap.set(words[0], { yPercent: 0 });
+        const cycle = gsap.timeline({ repeat: -1, paused: true });
+        words.forEach((w, i) => {
+          const next = words[(i + 1) % words.length];
+          cycle
+            .to(w, { yPercent: -150, duration: 0.7, ease: "expo.inOut" }, "+=2.2")
+            .fromTo(
+              next,
+              { yPercent: 150 },
+              { yPercent: 0, duration: 0.7, ease: "expo.inOut", immediateRender: false },
+              "<",
+            );
         });
+        intro.eventCallback("onComplete", () => {
+          cycle.play();
+        });
+
+        return () => cycle.kill();
       });
 
-      mm.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
-        const el = glow.current!;
-        const xTo = gsap.quickTo(el, "x", { duration: 1.6, ease: "power3.out" });
-        const yTo = gsap.quickTo(el, "y", { duration: 1.6, ease: "power3.out" });
-        const move = (e: PointerEvent) => {
-          xTo(e.clientX - window.innerWidth / 2);
-          yTo(e.clientY - window.innerHeight / 2);
-        };
-        window.addEventListener("pointermove", move, { passive: true });
-        return () => window.removeEventListener("pointermove", move);
+      // Reduced motion: no sliding, but the words still change, with a gentle crossfade.
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        const words = gsap.utils.toArray<HTMLElement>(".rot-word");
+        gsap.set(words, { autoAlpha: 0 });
+        gsap.set(words[0], { autoAlpha: 1 });
+        const cycle = gsap.timeline({ repeat: -1 });
+        words.forEach((w, i) => {
+          const next = words[(i + 1) % words.length];
+          cycle
+            .to(w, { autoAlpha: 0, duration: 0.4, ease: "none" }, "+=2.4")
+            .to(next, { autoAlpha: 1, duration: 0.4, ease: "none" }, "<");
+        });
+        return () => cycle.kill();
       });
+
+      // Stickers can be thrown around on desktop.
+      mm.add("(min-width: 1024px) and (hover: hover)", () => {
+        const drags = Draggable.create(".sticker", {
+          bounds: root.current,
+          zIndexBoost: true,
+          onPress() {
+            gsap.to(this.target, { scale: 1.08, duration: 0.2 });
+          },
+          onRelease() {
+            gsap.to(this.target, { scale: 1, duration: 0.5, ease: "back.out(3)" });
+          },
+        });
+        return () => drags.forEach((d) => d.kill());
+      });
+
       return () => mm.revert();
     },
     { scope: root },
@@ -57,74 +100,90 @@ export function Hero() {
       id="home"
       data-section="home"
       ref={root}
-      className="relative isolate flex min-h-[100svh] flex-col overflow-hidden pt-24 md:pt-28"
+      className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-28 md:pb-20"
     >
-      <div
-        ref={glow}
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[60vmax] w-[60vmax] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.07] blur-3xl"
-        style={{ background: "radial-gradient(circle, #e2b04a 0%, transparent 60%)" }}
-      />
-      <div className="hero-canvas absolute inset-0 -z-10 opacity-60 [mask-image:linear-gradient(to_bottom,black_55%,transparent)] md:opacity-100 md:[mask-image:linear-gradient(100deg,transparent_18%,black_62%)]">
-        <HeroCanvas />
+      {/* Stickers: decorative, draggable on desktop. */}
+      <div className="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden>
+        {stickers.map((s, i) => {
+          const st = STICKER_STYLES[i % STICKER_STYLES.length];
+          return (
+            <span
+              key={s}
+              className={`sticker tag pointer-events-auto absolute rounded-full px-5 py-3 text-sm shadow-lg shadow-black/10 ${st.cls} ${st.pos}`}
+              style={{ rotate: `${st.rot}deg` }}
+            >
+              {s}
+            </span>
+          );
+        })}
       </div>
 
-      <div className="hero-content shell flex flex-1 flex-col justify-between gap-12 pb-10 md:pb-12 [@media(max-height:800px)]:gap-6">
-        <div className="hero-fade flex flex-wrap items-center justify-between gap-3">
-          <p className="label">
-            <span className="text-paper">{site.role}</span>
-            <span className="mx-2 text-faint">/</span>
-            {site.roleDetail}
-          </p>
-          <p className="label hidden sm:block">
-            {site.location} <span className="mx-2 text-faint">·</span> {site.coordinates}
-          </p>
-        </div>
+      <div className="shell relative">
+        <p className="hero-fade tag mb-8 inline-flex items-center gap-2.5 rounded-full border border-line px-3.5 py-2 text-muted">
+          <span className="status-dot" aria-hidden />
+          {site.availability}
+        </p>
 
-        <h1 className="display text-[clamp(3.1rem,min(10.2vw,16svh),10.5rem)]" aria-label={site.hero.headline.join(" ").replace(/\*/g, "")}>
-          {site.hero.headline.map((line, i) => (
-            <span key={i} className="block" aria-hidden>
-              <SplitWords text={line} wordClass="hero-word" />
+        <h1 className="display text-[clamp(3.75rem,13vw,11.5rem)]">
+          <span className="sr-only">
+            {lead} {rotating.slice(0, -1).join(", ")} and {rotating.at(-1)}.
+          </span>
+          <span aria-hidden className="block">
+            {leadWords.map((w, i) => (
+              <span key={i} className="mask mr-[0.18em]">
+                <span className="hero-word inline-block">{w}</span>
+              </span>
+            ))}
+          </span>
+          {/* All words share one grid cell, so the line is as wide as the longest and never reflows. */}
+          <span aria-hidden className="mask block pb-[0.22em] pt-[0.04em]">
+            <span className="hero-word inline-grid">
+              {rotating.map((w, i) => (
+                <span
+                  key={w}
+                  className={`rot-word accent-serif col-start-1 row-start-1 whitespace-nowrap ${i ? "invisible" : ""}`}
+                >
+                  <span className="marker">{w}</span>
+                </span>
+              ))}
             </span>
-          ))}
+          </span>
         </h1>
 
-        <div className="grid items-end gap-10 md:grid-cols-12">
-          <p className="hero-fade hero-rise max-w-md text-[15px] leading-relaxed text-paper/70 md:col-span-5">
-            {site.hero.intro}
+        <div className="mt-10 flex flex-col gap-8 md:mt-14 md:flex-row md:items-end md:justify-between">
+          <p className="hero-fade max-w-sm text-lg leading-snug text-muted">
+            {sub}
+            <br />
+            <span className="tag">
+              {site.location} · <LocalTime />
+            </span>
           </p>
-          <div className="hero-fade hero-rise flex flex-wrap items-center gap-6 md:col-span-5 md:col-start-6">
-            <Magnetic>
+
+          <div className="hero-fade flex items-center gap-3">
+            <Magnetic strength={0.25}>
               <a
                 href="#work"
                 onClick={(e) => {
                   e.preventDefault();
-                  scrollTo("#work");
+                  scrollTo("#work", { offset: -72 });
                 }}
-                className="group inline-flex items-center gap-3 rounded-full bg-paper py-3.5 pl-6 pr-3.5 text-sm font-medium text-ink transition-colors duration-500 hover:bg-accent"
+                className="group inline-flex items-center gap-2 rounded-full bg-fg py-3.5 pl-6 pr-4 text-sm font-medium text-bg"
               >
-                Explore selected work
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-paper transition-transform duration-500 group-hover:rotate-[-45deg]">
-                  <ArrowDownRight size={14} aria-hidden />
+                See my work
+                <span className="grid size-7 place-items-center rounded-full bg-accent text-accent-ink">
+                  <ArrowDownRight
+                    className="size-4 transition-transform duration-300 group-hover:rotate-[-45deg]"
+                    aria-hidden
+                  />
                 </span>
               </a>
             </Magnetic>
             <a
-              href="#contact"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo("#contact");
-              }}
-              className="link-underline pb-0.5 text-sm text-paper/80 hover:text-paper"
+              href={`mailto:${site.email}`}
+              className="rounded-full border border-line px-6 py-3.5 text-sm font-medium transition-colors hover:border-fg"
             >
-              Get in touch
+              Email me
             </a>
-          </div>
-          <div className="hero-fade hidden items-center justify-end gap-3 md:col-span-2 md:flex" aria-hidden>
-            <span className="label">Scroll</span>
-            <span className="relative h-12 w-px overflow-hidden bg-line">
-              <span className="scroll-line absolute inset-0 bg-paper" />
-            </span>
           </div>
         </div>
       </div>

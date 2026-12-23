@@ -1,84 +1,63 @@
-"use client";
-
-import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { site } from "@/content/site";
-import { gsap, useGSAP } from "@/lib/gsap";
-import { SectionHeader } from "@/components/ui/SectionHeader";
+import { site, type JourneyItem } from "@/content/site";
+import { Heading } from "@/components/ui/Heading";
 
-export function Experience() {
-  const root = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          ".timeline-fill",
-          { scaleY: 0 },
-          {
-            scaleY: 1,
-            ease: "none",
-            scrollTrigger: { trigger: ".timeline", start: "top 70%", end: "bottom 70%", scrub: 0.4 },
-          },
-        );
-        gsap.utils.toArray<HTMLElement>(".timeline-dot").forEach((dot) => {
-          gsap.fromTo(
-            dot,
-            { backgroundColor: "#0d0d0c", borderColor: "rgba(236,231,221,0.25)" },
-            {
-              backgroundColor: "#e2b04a",
-              borderColor: "#e2b04a",
-              duration: 0.4,
-              scrollTrigger: { trigger: dot, start: "top 70%", toggleActions: "play none none reverse" },
-            },
-          );
-        });
-      });
-      return () => mm.revert();
-    },
-    { scope: root },
+function Row({ j, n }: { j: JourneyItem; n: number }) {
+  const inner = (
+    <>
+      {/* Lime fill that sweeps up from the bottom on hover. */}
+      <span
+        aria-hidden
+        className="absolute inset-0 origin-bottom scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-y-100"
+      />
+      <span className="relative grid grid-cols-[auto_1fr_auto] items-baseline gap-x-4 gap-y-2 px-1 py-6 transition-[color,padding] duration-500 group-hover:px-4 group-hover:text-accent-ink md:grid-cols-[3rem_1fr_9rem_7rem] md:gap-x-8 md:py-8">
+        <span className="tag text-faint transition-colors group-hover:text-accent-ink/60">
+          {String(n).padStart(2, "0")}
+        </span>
+        <span className="min-w-0">
+          <span className="display block text-[clamp(1.75rem,4vw,3.25rem)] leading-[0.95]">{j.title}</span>
+          <span className="mt-2 inline-flex items-center gap-1 text-muted transition-colors group-hover:text-accent-ink/70">
+            {j.org}
+            {j.href && <ArrowUpRight className="size-4" aria-hidden />}
+          </span>
+        </span>
+        <span className="tag col-start-2 text-muted transition-colors group-hover:text-accent-ink/70 md:col-start-auto">
+          {j.period}
+        </span>
+        <span className="col-start-3 row-start-1 md:col-start-auto md:row-start-auto md:text-right">
+          <span className="tag inline-block rounded-full border border-line px-2.5 py-1 text-muted transition-colors group-hover:border-accent-ink/30 group-hover:text-accent-ink">
+            {j.kind}
+          </span>
+        </span>
+      </span>
+    </>
   );
 
+  const cls = "group relative block overflow-hidden border-b border-line";
   return (
-    <section ref={root} id="experience" data-section="experience" className="relative py-28 md:py-40">
-      <div className="shell">
-        <SectionHeader index="04" label="Experience" title="The road *so far.*" aside="Work · Study · Community" />
+    <li data-reveal>
+      {j.href ? (
+        <a href={j.href} target="_blank" rel="noreferrer" className={cls}>
+          {inner}
+        </a>
+      ) : (
+        <div className={cls}>{inner}</div>
+      )}
+    </li>
+  );
+}
 
-        <ol className="timeline relative ml-1.5 md:ml-0">
-          <span aria-hidden className="absolute bottom-0 left-0 top-0 w-px bg-line md:left-[calc(25%-0.5px)]" />
-          <span
-            aria-hidden
-            className="timeline-fill absolute bottom-0 left-0 top-0 w-px origin-top bg-accent md:left-[calc(25%-0.5px)]"
-          />
-          {site.journey.map((j) => (
-            <li key={`${j.org}-${j.period}`} className="relative grid gap-2 pb-14 pl-8 md:grid-cols-4 md:gap-0 md:pl-0">
-              <span
-                aria-hidden
-                className="timeline-dot absolute left-0 top-1.5 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-accent bg-accent md:left-1/4"
-              />
-              <div className="md:pr-10 md:text-right" data-reveal>
-                <p className="label">{j.period}</p>
-                <p className="label mt-1 text-faint">{j.kind}</p>
-              </div>
-              <div className="md:col-span-3 md:pl-10" data-reveal>
-                <h3 className="font-serif text-[clamp(1.6rem,3vw,2.4rem)] leading-tight">{j.title}</h3>
-                <p className="mt-1 text-sm text-paper/80">
-                  {j.href ? (
-                    <a href={j.href} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1">
-                      <span className="link-underline">{j.org}</span>
-                      <ArrowUpRight size={13} className="text-muted" aria-hidden />
-                    </a>
-                  ) : (
-                    j.org
-                  )}
-                </p>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{j.summary}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+export function Experience() {
+  return (
+    <section id="experience" data-section="experience" className="shell py-24 md:py-36">
+      <div className="mb-12 flex items-end justify-between gap-6 md:mb-16">
+        <Heading text="Experience" accent="so far." className="text-[clamp(3.5rem,10vw,8.5rem)]" />
       </div>
+      <ol className="border-t border-line">
+        {site.journey.map((j, i) => (
+          <Row key={j.title + j.org} j={j} n={i + 1} />
+        ))}
+      </ol>
     </section>
   );
 }

@@ -1,163 +1,206 @@
-import { ArrowUpRight, Lock } from "lucide-react";
-import { site, type Project } from "@/content/site";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { SplitWords } from "@/components/ui/Rich";
-import { ProjectMedia } from "./ProjectMedia";
+"use client";
 
-function ProjectFeature({ project, index, total }: { project: Project; index: number; total: number }) {
-  const flip = index % 2 === 1;
-  const href = project.live ?? project.repo;
-  const frame = (
-    <div className="relative">
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { site, type Project } from "@/content/site";
+import { gsap, useGSAP } from "@/lib/gsap";
+import { ProjectPanel } from "./ProjectPanel";
+import { Heading } from "@/components/ui/Heading";
+
+/** Plays the preview film only while the card is hovered. */
+function HoverFilm({ src, active }: { src: string; active: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (active) v.play().catch(() => {});
+    else v.pause();
+  }, [active]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      preload="none"
+      aria-hidden
+      tabIndex={-1}
+      className={`absolute inset-0 h-full w-full bg-black object-cover transition-opacity duration-700 ${
+        active ? "opacity-100" : "opacity-0"
+      }`}
+    />
+  );
+}
+
+/** The card's picture, set like an app window (or phone) rising from the bottom edge. */
+function Cover({ project, priority, hovered }: { project: Project; priority: boolean; hovered: boolean }) {
+  const c = project.cover;
+  const lift = "transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3";
+
+  if (c.frame === "phone") {
+    return (
       <div
-        aria-hidden
-        className="pointer-events-none absolute -inset-10 -z-10 opacity-25 blur-3xl"
-        style={{ background: `radial-gradient(60% 60% at 50% 50%, ${project.tint}, transparent 70%)` }}
-      />
-      <div data-clip className="group relative aspect-[16/10] overflow-hidden rounded-[4px] border border-line bg-ink-2">
-        <div className="absolute inset-0 transition-transform duration-[1.4s] ease-[var(--ease-out-expo)] group-hover:scale-[1.035]">
-          <ProjectMedia project={project} priority={false} />
-        </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-transparent" />
-        <span className="label absolute bottom-4 left-4 !text-paper/80">{project.tagline}</span>
+        className={`absolute left-1/2 top-0 w-[52%] max-w-[17rem] -translate-x-1/2 overflow-hidden rounded-[2rem] border-[6px] border-[#222] shadow-2xl shadow-black/60 sm:w-[38%] lg:w-[24%] ${lift}`}
+      >
+        <Image src={c.src} alt={c.alt} width={780} height={1688} priority={priority} sizes="17rem" className="h-auto w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`absolute inset-x-[5%] top-0 overflow-hidden rounded-t-xl border border-b-0 border-white/10 bg-[#1a1a1a] shadow-2xl shadow-black/60 lg:inset-x-[8%] ${lift}`}
+    >
+      <div className="flex h-7 items-center gap-1.5 px-3 lg:h-8" aria-hidden>
+        <span className="size-2 rounded-full bg-white/20" />
+        <span className="size-2 rounded-full bg-white/20" />
+        <span className="size-2 rounded-full bg-white/20" />
+      </div>
+      <div className="relative">
+        <Image
+          src={c.src}
+          alt={c.alt}
+          width={1440}
+          height={900}
+          priority={priority}
+          sizes="(min-width: 1280px) 64rem, 90vw"
+          className="h-auto w-full"
+        />
+        {project.preview && <HoverFilm src={project.preview} active={hovered} />}
       </div>
     </div>
   );
+}
+
+function Card({ project, index, onOpen }: { project: Project; index: number; onOpen: () => void }) {
+  const [hovered, setHovered] = useState(false);
+  const num = String(index + 1).padStart(2, "0");
+  // Only fine pointers get the hover film; touch devices see it in the project panel.
+  const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   return (
-    <article className="relative py-16 md:py-28" aria-labelledby={`p-${project.slug}`}>
-      <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-2" data-reveal>
-        <span className="label text-accent">
-          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-        </span>
-        <span className="h-px w-8 bg-line" />
-        <span className="label">{project.kind}</span>
-        <span className="label text-faint">·</span>
-        <span className="label">{project.year}</span>
-        {project.status ? (
-          <span className="label rounded-full border border-line px-2.5 py-1 !text-paper/80">{project.status}</span>
-        ) : null}
-      </div>
+    <li className="work-card sticky mb-6 md:mb-10" style={{ top: `calc(5rem + ${index * 14}px)` }}>
+      <button
+        type="button"
+        onClick={onOpen}
+        onPointerEnter={() => canHover() && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={() => canHover() && setHovered(true)}
+        onBlur={() => setHovered(false)}
+        aria-haspopup="dialog"
+        data-cursor="view"
+        aria-label={`${project.name}: open project details`}
+        style={{ "--tint": project.tint } as CSSProperties}
+        className="work-inner dark group relative flex w-full origin-top flex-col overflow-hidden rounded-3xl bg-[#101010] text-left lg:aspect-[16/9] lg:max-h-[80svh]"
+      >
+        {/* Glow in the project's colour, brighter on hover. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-700 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(90% 75% at 50% 100%, color-mix(in srgb, var(--tint) 55%, transparent), transparent 70%)",
+          }}
+        />
 
-      <h3 id={`p-${project.slug}`} data-split className="display mb-10 text-[clamp(3.2rem,11vw,10rem)] md:mb-14">
-        <SplitWords text={project.name} />
-      </h3>
-
-      <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-        <div className={`lg:col-span-8 ${flip ? "lg:order-2" : ""}`}>
-          {href ? (
-            <a href={href} target="_blank" rel="noreferrer" data-cursor={project.live ? "Visit" : "Code"} aria-label={`Open ${project.name}`}>
-              {frame}
-            </a>
-          ) : (
-            <div data-cursor="Private">{frame}</div>
-          )}
+        <div className="relative flex items-start justify-between gap-6 p-6 sm:p-8 lg:p-10">
+          <div className="min-w-0">
+            <p className="tag mb-4 text-white/50">
+              {num} · {project.kind} · {project.year}
+            </p>
+            <h3 className="display text-5xl text-white sm:text-6xl lg:text-7xl">
+              {project.name}
+            </h3>
+            <p className="mt-2 text-[15px] text-white/60 lg:text-lg">{project.tagline}</p>
+          </div>
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-transform duration-500 group-hover:rotate-90 lg:size-12">
+            <Plus className="size-5" aria-hidden />
+          </span>
         </div>
 
-        <div className={`flex flex-col gap-8 lg:col-span-4 ${flip ? "lg:order-1" : ""}`}>
-          <p data-reveal className="text-[15px] leading-relaxed text-paper/80">
-            {project.description}
-          </p>
-          <div data-reveal>
-            <p className="label mb-2">The problem</p>
-            <p className="text-sm leading-relaxed text-muted">{project.problem}</p>
-          </div>
-          <div data-reveal>
-            <p className="label mb-3">What I did</p>
-            <ul className="space-y-2.5">
-              {project.contribution.map((c) => (
-                <li key={c} className="grid grid-cols-[1rem_1fr] text-sm leading-relaxed text-paper/75">
-                  <span className="text-accent">—</span>
-                  {c}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div data-reveal>
-            <p className="label mb-3">Stack</p>
-            <p className="font-mono text-[12px] leading-6 text-paper/70">{project.stack.join("  ·  ")}</p>
-          </div>
-          <div data-reveal className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6">
-            {project.live ? (
-              <a href={project.live} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1.5 text-sm">
-                <span className="link-underline">Live site</span>
-                <ArrowUpRight size={15} className="transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
-              </a>
-            ) : null}
-            {project.repo ? (
-              <a href={project.repo} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1.5 text-sm">
-                <span className="link-underline">GitHub</span>
-                <ArrowUpRight size={15} className="transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
-              </a>
-            ) : null}
-            {project.repoNote ? (
-              <span className="inline-flex items-center gap-1.5 text-sm text-muted">
-                <Lock size={13} aria-hidden />
-                {project.repoNote}
-              </span>
-            ) : null}
-          </div>
+        <div className="relative h-60 sm:h-80 lg:h-auto lg:flex-1">
+          <Cover project={project} priority={index === 0} hovered={hovered} />
         </div>
-      </div>
-    </article>
+
+        <div className="work-shade pointer-events-none absolute inset-0 bg-black opacity-0" aria-hidden />
+      </button>
+    </li>
   );
 }
 
 export function Work() {
-  const total = site.projects.length;
-  return (
-    <section id="work" data-section="work" className="relative py-28 md:py-40">
-      <div className="shell">
-        <SectionHeader
-          index="03"
-          label="Selected work"
-          title="Things I've *designed, built and shipped.*"
-          aside={`${String(total).padStart(2, "0")} projects`}
-        />
-        <div className="divide-y divide-line">
-          {site.projects.map((p, i) => (
-            <ProjectFeature key={p.slug} project={p} index={i} total={total} />
-          ))}
-        </div>
+  const [open, setOpen] = useState<Project | null>(null);
+  const root = useRef<HTMLElement>(null);
 
-        <div className="mt-24 md:mt-32">
-          <div className="mb-8 flex items-center gap-4">
-            <span className="label">Also built</span>
-            <span data-rule className="h-px flex-1 bg-line" />
-          </div>
-          <ul className="border-t border-line">
-            {site.moreWork.map((p) => {
-              const href = p.live ?? p.repo;
-              return (
-                <li key={p.name} data-reveal className="group relative border-b border-line">
-                  <div className="grid gap-3 py-7 transition-[padding] duration-700 ease-[var(--ease-out-expo)] md:grid-cols-12 md:items-baseline md:gap-6 md:group-hover:pl-4">
-                    <span className="label md:col-span-1">{p.year}</span>
-                    <h3 className="font-serif text-3xl leading-none md:col-span-3">
-                      {p.name}
-                      {p.status ? <span className="label ml-3 align-middle text-accent">{p.status}</span> : null}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-muted md:col-span-5">{p.description}</p>
-                    <p className="font-mono text-[11px] text-paper/60 md:col-span-2">{p.stack.join(" · ")}</p>
-                    <div className="flex gap-4 text-sm md:col-span-1 md:justify-end">
-                      {p.live ? (
-                        <a href={p.live} target="_blank" rel="noreferrer" className="link-underline" aria-label={`${p.name} live site`}>
-                          Live
-                        </a>
-                      ) : null}
-                      {p.repo ? (
-                        <a href={p.repo} target="_blank" rel="noreferrer" className="link-underline" aria-label={`${p.name} on GitHub`}>
-                          Code
-                        </a>
-                      ) : null}
-                      {!href ? <span className="text-faint">Soon</span> : null}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+  // As each card slides over the one before, shrink and dim the one underneath.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const cards = gsap.utils.toArray<HTMLElement>(".work-card");
+        cards.slice(0, -1).forEach((card, i) => {
+          const next = cards[i + 1];
+          const scrollTrigger = { trigger: next, start: "top bottom", end: "top 20%", scrub: true };
+          gsap.to(card.querySelector(".work-inner"), { scale: 0.92, ease: "none", scrollTrigger });
+          gsap.to(card.querySelector(".work-shade"), { opacity: 0.5, ease: "none", scrollTrigger });
+        });
+      });
+      return () => mm.revert();
+    },
+    { scope: root },
+  );
+
+  return (
+    <section ref={root} id="work" data-section="work" className="shell py-24 md:py-32">
+      <div className="mb-10 flex items-baseline justify-between md:mb-14">
+        <Heading text="Selected" accent="work" className="text-[clamp(3.5rem,10vw,8.5rem)]" />
+        <p className="tag text-muted">({String(site.projects.length).padStart(2, "0")})</p>
       </div>
+
+      <ul>
+        {site.projects.map((p, i) => (
+          <Card key={p.slug} project={p} index={i} onOpen={() => setOpen(p)} />
+        ))}
+      </ul>
+
+      <div className="mt-24 md:mt-32">
+        <h3 className="tag mb-4 text-muted">Also built</h3>
+        <ul className="border-t border-line">
+          {site.more.map((m) => {
+            const row = (
+              <>
+                <span className="font-medium">{m.name}</span>
+                <span className="hidden flex-1 text-muted sm:block">{m.description}</span>
+                <span className="ml-auto flex items-center gap-2 text-sm text-faint">
+                  {m.status ?? m.year}
+                  {m.href && (
+                    <ArrowUpRight
+                      className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  )}
+                </span>
+              </>
+            );
+            const cls = "group flex items-center gap-6 border-b border-line py-5";
+            return (
+              <li key={m.name} data-reveal>
+                {m.href ? (
+                  <a href={m.href} target="_blank" rel="noreferrer" className={cls}>
+                    {row}
+                  </a>
+                ) : (
+                  <div className={cls}>{row}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <ProjectPanel project={open} onClose={() => setOpen(null)} />
     </section>
   );
 }

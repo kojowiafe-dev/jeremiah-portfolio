@@ -1,30 +1,58 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #0d0d0c;
-  --color-ink-2: #141412;
-  --color-ink-3: #1c1c19;
-  --color-paper: #ece7dd;
-  --color-muted: #8f8a80;
-  --color-faint: #5c5953;
-  --color-line: rgb(236 231 221 / 0.1);
-  --color-accent: #e2b04a;
+/* Dark mode follows the .dark class on <html>, set before paint by the inline script in layout.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-bricolage), var(--font-geist), ui-sans-serif, sans-serif;
   --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+}
 
+@theme {
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --breakpoint-xs: 26rem;
+}
+
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #6e6e6e;
+  --faint: #a3a3a3;
+  --line: #ececec;
+  --card: #f5f5f4;
+  /* Acid lime: used as a fill behind dark text, never as text on white. */
+  --accent: #d4ff3a;
+  --accent-ink: #0b0b0b;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b0b0b;
+  --fg: #f2f2f2;
+  --muted: #9a9a9a;
+  --faint: #5e5e5e;
+  --line: #1f1f1f;
+  --card: #151515;
+  --accent: #d4ff3a;
+  --accent-ink: #0b0b0b;
+  color-scheme: dark;
 }
 
 @layer base {
   html {
-    background: var(--color-ink);
-    color: var(--color-paper);
-    color-scheme: dark;
+    background: var(--bg);
+    color: var(--fg);
     -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
   }
   html.lenis,
   html.lenis body {
@@ -43,66 +71,89 @@
     overflow-x: clip;
   }
   ::selection {
-    background: var(--color-accent);
-    color: var(--color-ink);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   :focus-visible {
-    outline: 1px solid var(--color-accent);
-    outline-offset: 4px;
-    border-radius: 2px;
-  }
-  a,
-  button {
-    -webkit-tap-highlight-color: transparent;
+    outline: 2px solid var(--fg);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
+/* Smooth colour change when the theme is toggled (class added only during the switch). */
+html.theme-switching,
+html.theme-switching * {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease !important;
+}
+
 @layer components {
-  /* Small uppercase mono label used for section indexes and metadata. */
-  .label {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-  }
-
-  .display {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    line-height: 0.92;
-    letter-spacing: -0.02em;
-  }
-
   .shell {
     width: 100%;
-    max-width: 92rem;
+    max-width: 76rem;
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
   }
 
-  /* Masked line used for word-by-word reveals. */
+  /* Small grey label for section names and metadata. */
+  .eyebrow {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  /* Big expressive headings. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variation-settings: "wdth" 85, "opsz" 96;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+  }
+  /* Italic serif accent word inside a display heading. */
+  .accent-serif {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  /* Small mono label. */
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  /* Highlighter-marker block behind a word. */
+  .marker {
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 0 0.12em;
+    border-radius: 0.12em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Masked word used for the hero reveal. */
   .mask {
     display: inline-block;
     overflow: hidden;
     vertical-align: top;
-    padding-bottom: 0.08em;
-    margin-bottom: -0.08em;
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
   }
   .mask > span {
     display: inline-block;
-    will-change: transform;
   }
 
-  .link-underline {
+  .underline-hover {
     background-image: linear-gradient(currentColor, currentColor);
     background-size: 0% 1px;
     background-position: 100% 100%;
     background-repeat: no-repeat;
-    transition: background-size 0.6s var(--ease-out-expo);
+    transition: background-size 0.5s var(--ease-out-expo);
   }
-  .link-underline:hover,
-  .link-underline:focus-visible {
+  .underline-hover:hover,
+  .underline-hover:focus-visible {
     background-size: 100% 1px;
     background-position: 0% 100%;
   }
@@ -110,73 +161,135 @@
 
 /* Hero words start hidden only when JS will animate them (class set before paint). */
 html.js-motion .hero-word {
-  transform: translate3d(0, 110%, 0);
+  transform: translate3d(0, 105%, 0);
 }
-html.js-motion .hero-fade {
+html.js-motion .hero-fade,
+html.js-motion .sticker {
   opacity: 0;
 }
 
-/* Film grain overlay. */
-.grain-wrap {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  overflow: hidden;
-}
-.grain {
-  position: absolute;
-  inset: -50%;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 8s steps(8) infinite;
-}
-@keyframes grain {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-4%, 3%); }
-  50% { transform: translate(3%, -5%); }
-  75% { transform: translate(-2%, 4%); }
-}
-
 @keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgb(122 214 140 / 0.55); }
-  70% { box-shadow: 0 0 0 7px rgb(122 214 140 / 0); }
-  100% { box-shadow: 0 0 0 0 rgb(122 214 140 / 0); }
+  0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.5); }
+  70% { box-shadow: 0 0 0 6px rgb(34 197 94 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); }
 }
 .status-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
-  background: #7ad68c;
+  background: #22c55e;
   animation: pulse-dot 2.4s infinite;
 }
 
-@keyframes scroll-line {
-  0% { transform: scaleY(0); transform-origin: top; }
-  45% { transform: scaleY(1); transform-origin: top; }
-  55% { transform: scaleY(1); transform-origin: bottom; }
-  100% { transform: scaleY(0); transform-origin: bottom; }
+/* Project panel. */
+dialog.panel {
+  margin: auto 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  width: min(36rem, 100vw);
+  max-width: 100vw;
+  background: var(--bg);
+  color: var(--fg);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.scroll-line {
-  animation: scroll-line 2.2s var(--ease-out-expo) infinite;
+dialog.panel::backdrop {
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(4px);
 }
-
-@media (hover: none), (pointer: coarse) {
-  .cursor-root {
-    display: none;
+dialog.panel[open] {
+  animation: panel-in 0.6s var(--ease-out-expo);
+}
+dialog.panel[open]::backdrop {
+  animation: fade-in 0.4s ease;
+}
+@keyframes panel-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-width: 640px) {
+  dialog.panel {
+    width: 100vw;
+    height: 92dvh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 1rem 1rem 0 0;
+  }
+  @keyframes panel-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grain,
-  .status-dot,
-  .scroll-line {
+  .status-dot {
     animation: none;
   }
   *,
   *::before,
   *::after {
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Scrolling tape. The track holds two copies; GSAP moves it by -50% and wraps. */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+/* Draggable hero stickers. */
+.sticker {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.sticker:active {
+  cursor: grabbing;
+}
+
+/* Custom cursor (fine pointers only). */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0;
+  font-weight: 600;
+  opacity: 0;
+  transition: width 0.35s var(--ease-out-expo), height 0.35s var(--ease-out-expo), margin 0.35s var(--ease-out-expo),
+    font-size 0.2s;
+}
+.cursor.is-link {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+}
+.cursor.is-view {
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  font-size: 13px;
+}
+@media (hover: none), (pointer: coarse) {
+  .cursor {
+    display: none;
   }
 }

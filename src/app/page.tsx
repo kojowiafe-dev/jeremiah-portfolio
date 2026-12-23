@@ -1,14 +1,12 @@
 import { Nav } from "@/components/sections/Nav";
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
-import { Expertise } from "@/components/sections/Expertise";
 import { Work } from "@/components/sections/Work";
 import { Experience } from "@/components/sections/Experience";
-import { Philosophy } from "@/components/sections/Philosophy";
 import { Contact } from "@/components/sections/Contact";
-import { Cursor } from "@/components/ui/Cursor";
-import { BackToTop } from "@/components/ui/BackToTop";
 import { Reveals } from "@/components/ui/Reveals";
+import { Marquee } from "@/components/ui/Marquee";
+import { Cursor } from "@/components/ui/Cursor";
 import { site } from "@/content/site";
 
 const jsonLd = {
@@ -29,16 +27,14 @@ export default function Home() {
       <Nav />
       <main id="main" className="overflow-x-clip">
         <Hero />
-        <About />
-        <Expertise />
+        <Marquee items={site.marquee} />
         <Work />
+        <About />
         <Experience />
-        <Philosophy />
         <Contact />
       </main>
-      <BackToTop />
-      <Cursor />
       <Reveals />
+      <Cursor />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     </>
   );
