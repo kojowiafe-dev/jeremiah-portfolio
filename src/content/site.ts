@@ -56,7 +56,7 @@ export const site = {
   role: "Software Engineer",
   location: "Accra, Ghana",
   timezone: "Africa/Accra",
-  url: "https://jeremiah-portfolio.vercel.app", // TODO: replace with your final domain
+  url: "https://jeremiah-portfolio-ashen.vercel.app",
   availability: "Open to internships", // TODO: adjust to what you are open to
   email: "wiafejeremiah@gmail.com",
   socials: [
