@@ -78,7 +78,7 @@ export const site = {
     rotating: ["backends", "APIs", "marketplaces", "AI tools"],
     sub: "Software engineer. CS & Mathematics at the University of Ghana.",
     /** Draggable stickers in the hero (desktop). Keep them short and true. */
-    stickers: ["CS + Math @ UG", "Accra, GH", "backend-brained"],
+    stickers: ["CS + Math @ UG", "Accra, GH", "distributed systems"],
   },
 
   /** Words in the scrolling tape under the hero. */
